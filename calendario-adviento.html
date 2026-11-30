@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alina's Advent Calendar</title>
+<style>
+  :root {
+    --gold: #f5c76b;
+    --cream: #fff6f0;
+    --wine: #6a1b3d;
+    --pink: #ff8fb1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+    color: var(--cream);
+    background: linear-gradient(180deg, #1b0b33 0%, #4b1346 55%, #7b1f50 100%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+  }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  #hearts { position: fixed; inset: 0; pointer-events: none; z-index: 300; overflow: hidden; }
+  .fh {
+    position: absolute; bottom: -50px;
+    animation: rise linear forwards;
+  }
+  @keyframes rise {
+    to { transform: translateY(-115vh) rotate(25deg); opacity: 0; }
+  }
+  @keyframes beat {
+    0%, 100% { transform: scale(1); }
+    15% { transform: scale(1.18); }
+    30% { transform: scale(1); }
+    45% { transform: scale(1.12); }
+  }
+
+  header, main, footer { position: relative; z-index: 1; }
+  header { text-align: center; padding: 34px 16px 18px; }
+  h1 {
+    font-family: 'Brush Script MT', 'Segoe Script', 'Snell Roundhand', cursive;
+    font-size: clamp(2.3rem, 9vw, 3.9rem);
+    color: #ffd0e0;
+    text-shadow: 0 0 22px rgba(255, 110, 165, .65);
+    line-height: 1.15;
+  }
+  h1 .beat { display: inline-block; animation: beat 1.6s ease-in-out infinite; }
+  .sub { margin-top: 10px; font-size: 1.08rem; opacity: .95; }
+  .sub2 { margin-top: 4px; font-size: .95rem; opacity: .8; }
+  .progress {
+    display: inline-block; margin-top: 14px; padding: 6px 16px;
+    border-radius: 999px; background: rgba(255, 143, 177, .18);
+    border: 1px solid rgba(255, 143, 177, .35);
+    font-size: .95rem;
+  }
+
+  .grid {
+    display: grid; gap: 12px;
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 520px; margin: 0 auto; padding: 10px 16px 40px;
+  }
+  @media (min-width: 900px) {
+    .grid { grid-template-columns: repeat(9, 1fr); max-width: 1080px; }
+  }
+
+  .door {
+    position: relative; aspect-ratio: 3 / 4;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    border: 2px solid rgba(255, 255, 255, .3); border-radius: 14px;
+    color: #fff; cursor: pointer; overflow: hidden;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, .35);
+    transition: transform .15s ease, filter .2s ease;
+    font-family: inherit;
+  }
+  .door::before, .door::after {
+    content: ''; position: absolute; background: rgba(245, 199, 107, .4);
+  }
+  .door::before { left: 50%; top: 0; bottom: 0; width: 8px; transform: translateX(-50%); }
+  .door::after { top: 50%; left: 0; right: 0; height: 8px; transform: translateY(-50%); }
+  .door:hover { transform: translateY(-3px) scale(1.03); }
+  .door:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .c0 { background: linear-gradient(145deg, #ff6b95, #c9306b); }
+  .c1 { background: linear-gradient(145deg, #dc3d55, #8f1a35); }
+  .c2 { background: linear-gradient(145deg, #2f9d73, #146149); }
+  .door .num {
+    position: relative; z-index: 1;
+    min-width: 2.3rem; padding: 2px 8px; border-radius: 999px;
+    background: rgba(60, 0, 30, .38);
+    font-size: clamp(1.3rem, 5.5vw, 1.8rem); font-weight: 700; text-align: center;
+  }
+  .door .icon { position: relative; z-index: 1; font-size: 1.1rem; }
+  .door.locked { filter: saturate(.55) brightness(.82); }
+  .door.opened { opacity: .75; }
+  .door.today { animation: glow 1.8s ease-in-out infinite; }
+  .door.final {
+    background: linear-gradient(145deg, #ffe08a, #ff9fbd);
+    color: #6a1b3d; border-color: #fff3c4;
+  }
+  .door.final .num { background: rgba(255, 255, 255, .6); }
+  .door.shake { animation: shake .4s; }
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 6px 1px rgba(255, 143, 177, .55); }
+    50% { box-shadow: 0 0 24px 7px rgba(255, 143, 177, .95); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px) rotate(-2deg); }
+    75% { transform: translateX(6px) rotate(2deg); }
+  }
+
+  footer { text-align: center; padding: 0 16px 36px; opacity: .9; font-size: .98rem; }
+
+  #modal {
+    position: fixed; inset: 0; z-index: 200;
+    display: none; align-items: center; justify-content: center;
+    padding: 18px; background: rgba(20, 4, 28, .8);
+  }
+  #modal.show { display: flex; }
+  .card {
+    width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
+    padding: 28px 24px 24px; border-radius: 22px; text-align: center;
+    background: linear-gradient(160deg, #fff6f0, #ffdbe7);
+    border: 2px solid #ffb3cb;
+    color: var(--wine);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .55), 0 0 30px rgba(255, 143, 177, .35);
+    animation: pop .35s cubic-bezier(.2, 1.4, .4, 1);
+  }
+  .card.final {
+    background: linear-gradient(160deg, #fff3d6, #ffc2d6);
+    border-color: #ffd27a;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .55), 0 0 46px rgba(255, 143, 177, .85);
+  }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .card .emoji { display: inline-block; font-size: 3rem; animation: beat 1.4s ease-in-out infinite; }
+  .card.final .emoji { font-size: 4rem; }
+  .card .day { margin-top: 6px; font-size: .85rem; letter-spacing: .15em; text-transform: uppercase; color: #d6336c; font-weight: 700; }
+  .card h2 { margin: 4px 0 6px; font-size: 1.5rem; }
+  .card .orn { margin-bottom: 12px; color: #ff7aa2; letter-spacing: .5em; font-size: .85rem; }
+  .card p { font-size: 1.15rem; line-height: 1.65; white-space: pre-line; }
+  .card.final p { font-size: 1.25rem; }
+  .close {
+    margin-top: 20px; padding: 10px 26px; border: 0; border-radius: 999px;
+    background: #d6336c; color: #fff; font-size: 1rem; font-family: inherit; cursor: pointer;
+  }
+  .close:hover { background: #b32658; }
+  .close:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 28px; z-index: 250;
+    transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+    max-width: 90vw; padding: 12px 20px; border-radius: 999px; text-align: center;
+    background: rgba(255, 246, 240, .96); color: var(--wine); font-weight: 600;
+    transition: opacity .25s, transform .25s;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .door.today, .door.shake, .card, .fh, h1 .beat, .card .emoji { animation: none; }
+    .door { transition: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div id="hearts" aria-hidden="true"></div>
+
+<header>
+  <h1><span class="beat">💖</span> Alina's Advent Calendar <span class="beat">💖</span></h1>
+  <p class="sub">27 little doors full of luv... one piece of our story every day c:</p>
+  <p class="sub2">Open one door each day, my luv 💌</p>
+  <div class="progress" id="progress">0 / 27 pieces of our story opened</div>
+</header>
+
+<main>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>Made wit all my luv, for u 💕</footer>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="card" id="card">
+    <div class="emoji" id="mEmoji"></div>
+    <div class="day" id="mDay"></div>
+    <h2 id="mTitle"></h2>
+    <div class="orn" aria-hidden="true">♥ ♥ ♥</div>
+    <p id="mText"></p>
+    <button class="close" id="mClose" type="button">Close 💕</button>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+/* ---------- SETTINGS ---------- */
+// true  = each door opens on its own date (December 1 to 27)
+// false = all doors are open from the start
+const LOCK_BY_DATE = true;
+const YEAR = 2026;
+// Tip: add ?preview to the address to open every door without changing anything
+
+/* ---------- THE STORY ---------- */
+const DAYS = [
+  { t: "Alone", e: "🌙",
+    m: "Once upon a time, I was all alone.\nNobody by my side, nobody to hold my hand, nobody to say goodnight to.\nI dint know it yet, but my whole story was about to change... and so was my heart 💙" },
+  { t: "Someone new", e: "✨",
+    m: "Then one day, I met someone.\nI had no idea that person was going to be so special.\nI dint know a stranger could become my favorite person in the whole world c:" },
+  { t: "Roblox", e: "🎮",
+    m: "We started playing Roblox together.\nIt was jus a game... but wit u, every game felt like an adventure.\nThenk u for playing wit me. That was the beginning of everything 💕" },
+  { t: "Best friends", e: "🤝",
+    m: "We became best friends.\nEvery laugh, every silly moment, every little thing was better wit u.\nI dint know it yet, but my heart was already falling for u c:" },
+  { t: "My luv", e: "💞",
+    m: "We started calling each other 'my luv'.\nTwo tiny words that made my heart go boom every single time.\nEven now, wen I say it, I smile like crazy 💕" },
+  { t: "Together", e: "⏳",
+    m: "We spent so much time together.\nHours and hours... and I dint want even one of them to end.\nWit u, time was the sweetest thing in the world." },
+  { t: "Cookie", e: "🍪",
+    m: "Then Cookie appeared.\nAnd Cookie told me that u were a girl.\nWut a heppi surprise! My heart started doing funny things c:" },
+  { t: "Butterflies", e: "🦋",
+    m: "After that, I couldnt stop thinking about u.\nEvery message from u made my heart jump, and every goodnight made me dream about u 🦋" },
+  { t: "The question", e: "💌",
+    m: "So one day I got brave.\nMy heart was beating so fast...\nBut I asked wut it wanted to ask:\n'Do u wanna be wit me?'" },
+  { t: "It was u", e: "💖",
+    m: "And that person... was u.\nIt was always u, my luv.\nThenk u for saying yes. It was the best day of my whole life 💖" },
+  { t: "More and more", e: "💗",
+    m: "And we started luving each other more and more.\nEvery day a lil bit more than the day before.\nI dint know a heart could grow this much c:" },
+  { t: "Every day", e: "💬",
+    m: "We started talking every single day.\nGood mornings, good nights and everything in between.\nUr my first thought wen I wake up and my last one before I sleep 🌙" },
+  { t: "Our problems", e: "🫶",
+    m: "We started telling each other our problems.\nU listen to me, I listen to u.\nWit u I can be me, and everything feels lighter.\nThenk u for being my safe place 🫶" },
+  { t: "Even wen we fight", e: "🌹",
+    m: "Sometimes we argue... but we never stop luving each other.\nBecause luv is choosing each other, even on the hard days.\nAnd I will choose u today, tomorrow and always 🌹" },
+  { t: "Warm inside", e: "🧣",
+    m: "Its cold outside, but I dunt need a blanket.\nJus thinking about u makes me warm inside.\nUr my cozy place, my luv 🧣" },
+  { t: "Far but close", e: "🌍",
+    m: "Even wen we are far apart, ur the closest person to my heart.\nNo distance can change wut I feel for u.\nEvery night I send u a big hug through the stars ✨" },
+  { t: "Shiny lights", e: "🎄",
+    m: "Wut do Christmas lights and u have in common?\nBoth make my whole world shine.\nBut u shine the brightest 🎄" },
+  { t: "Dear Santa", e: "🎅",
+    m: "Dear Santa, I dunt want anything this year.\nI already got the best gift ever: u.\nThenk u, Santa. Now plz take care of her too c:" },
+  { t: "Cozy plans", e: "☕",
+    m: "Hot chocolate, a warm blanket, Roblox and u.\nThat is my perfect Christmas plan.\nWit u, even a regular day feels like Christmas 💕" },
+  { t: "Sweet cookies", e: "🍪",
+    m: "If luv was a cookie, ours would be the biggest and sweetest one in the world.\nAnd I would never share it wit anyone c:" },
+  { t: "Longest night", e: "⭐",
+    m: "Today is the longest night of the year, but I dunt feel any darkness wen I have u.\nUr my light, my star, my whole sky ⭐" },
+  { t: "Ur my gift", e: "🎁",
+    m: "Thenk u for every message, every laugh and every 'I luv u'.\nU are the best part of my year, and the best part of me 🎁" },
+  { t: "Almost there", e: "🤗",
+    m: "Almost Christmas!\nWut I want the most is to hug u so tight and never let go.\nAnd give u a million kisses 🤗" },
+  { t: "Christmas Eve", e: "🕯️",
+    m: "Tonight the whole world is waiting for Christmas.\nMe? I am waiting for ur message c:\nMy only wish: more days, more years, more everything wit u 🕯️" },
+  { t: "Merry Christmas", e: "🎄",
+    m: "Merry Christmas, my luv!\nHeppi Christmas to the girl who made my life so much better.\nThenk u for being my gift every single day.\nI luv u so much 🎄💖" },
+  { t: "One more door", e: "🚪",
+    m: "Just one more door left...\nI dunt know if I can wait.\nDo u know wut tomorrow is? c:\nI luv u, I luv u, I luv u 💕" },
+  { t: "Heppi Anniversary", e: "💍",
+    m: "HEPPI ANNIVERSARY MY WIFEY c:\n\nThenk u for every day, every game, every laugh and every 'I luv u'.\nI luv u more than yesterday and less than tomorrow.\nU are my home, my best friend and my whole heart.\n\nForever ur Bluben 💙" }
+];
+
+/* ---------- HELPERS ---------- */
+const STORE_KEY = 'alina-advent-opened';
+const preview = new URLSearchParams(location.search).has('preview');
+const MONTHS_DAY = d => 'December ' + d;
+
+function isUnlocked(day) {
+  if (!LOCK_BY_DATE || preview) return true;
+  return new Date() >= new Date(YEAR, 11, day);
+}
+function todayDoor() {
+  const n = new Date();
+  if (n.getFullYear() === YEAR && n.getMonth() === 11 && n.getDate() >= 1 && n.getDate() <= DAYS.length) return n.getDate();
+  return 0;
+}
+function loadOpened() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    return new Set(raw ? JSON.parse(raw) : []);
+  } catch (e) { return new Set(); }
+}
+function saveOpened(set) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify([...set])); } catch (e) { /* ok */ }
+}
+
+const opened = loadOpened();
+const grid = document.getElementById('grid');
+const modal = document.getElementById('modal');
+const card = document.getElementById('card');
+const toast = document.getElementById('toast');
+let lastFocus = null;
+let toastTimer = null;
+let finalTimers = [];
+
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+}
+
+function burst(n) {
+  const layer = document.getElementById('hearts');
+  const pool = ['💖', '❤️', '💕', '✨', '💗', '🎄', '⭐'];
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span');
+    s.className = 'fh';
+    s.textContent = pool[Math.floor(Math.random() * pool.length)];
+    s.style.left = (Math.random() * 100) + 'vw';
+    s.style.fontSize = (16 + Math.random() * 24) + 'px';
+    s.style.animationDuration = (2.2 + Math.random() * 2.4) + 's';
+    s.style.animationDelay = (Math.random() * 0.6) + 's';
+    layer.appendChild(s);
+    setTimeout(() => s.remove(), 6000);
+  }
+}
+
+function refreshDoor(btn, day) {
+  const unlocked = isUnlocked(day);
+  const isOpen = opened.has(day);
+  btn.classList.toggle('locked', !unlocked);
+  btn.classList.toggle('opened', unlocked && isOpen);
+  btn.classList.toggle('today', unlocked && !isOpen && day === todayDoor());
+  btn.querySelector('.icon').textContent = !unlocked ? '🔒' : (isOpen ? '💖' : '🎁');
+  btn.setAttribute('aria-label',
+    !unlocked ? 'Door ' + day + ', locked' : 'Door ' + day + (isOpen ? ', already opened' : ', ready to open'));
+}
+
+function updateProgress() {
+  document.getElementById('progress').textContent =
+    opened.size + ' / ' + DAYS.length + ' pieces of our story opened';
+}
+
+function openDoor(day, btn) {
+  if (!isUnlocked(day)) {
+    btn.classList.remove('shake');
+    void btn.offsetWidth;
+    btn.classList.add('shake');
+    showToast('Not yet, my luv! This door opens on ' + MONTHS_DAY(day) + ' 💕');
+    return;
+  }
+  const d = DAYS[day - 1];
+  const final = day === DAYS.length;
+  lastFocus = btn;
+  card.classList.toggle('final', final);
+  document.getElementById('mEmoji').textContent = d.e;
+  document.getElementById('mDay').textContent = 'Day ' + day;
+  document.getElementById('mTitle').textContent = d.t;
+  document.getElementById('mText').textContent = d.m;
+  modal.classList.add('show');
+  document.getElementById('mClose').focus();
+  if (final) {
+    burst(70);
+    for (let i = 1; i <= 5; i++) finalTimers.push(setTimeout(() => burst(28), i * 900));
+  } else {
+    burst(16);
+  }
+  opened.add(day);
+  saveOpened(opened);
+  refreshDoor(btn, day);
+  updateProgress();
+}
+
+function closeModal() {
+  modal.classList.remove('show');
+  finalTimers.forEach(clearTimeout);
+  finalTimers = [];
+  if (lastFocus) lastFocus.focus();
+}
+
+/* ---------- BUILD THE CALENDAR ---------- */
+DAYS.forEach((d, i) => {
+  const day = i + 1;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'door c' + (i % 3) + (day === DAYS.length ? ' final' : '');
+  btn.innerHTML = '<span class="num"></span><span class="icon"></span>';
+  btn.querySelector('.num').textContent = day;
+  refreshDoor(btn, day);
+  btn.addEventListener('click', () => openDoor(day, btn));
+  grid.appendChild(btn);
+});
+updateProgress();
+
+document.getElementById('mClose').addEventListener('click', closeModal);
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('show')) closeModal(); });
+
+/* ---------- FALLING SNOW AND HEARTS ---------- */
+(function () {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.getElementById('snow');
+  const ctx = c.getContext('2d');
+  let w = 0, h = 0;
+  const flakes = [];
+  function resize() { w = c.width = innerWidth; h = c.height = innerHeight; }
+  resize();
+  addEventListener('resize', resize);
+  const N = Math.min(130, Math.floor(innerWidth / 9));
+  for (let i = 0; i < N; i++) {
+    flakes.push({
+      x: Math.random() * w, y: Math.random() * h,
+      r: Math.random() * 2.4 + 0.8, s: Math.random() * 0.8 + 0.35,
+      a: Math.random() * Math.PI * 2,
+      heart: Math.random() < 0.3
+    });
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  function tick() {
+    ctx.clearRect(0, 0, w, h);
+    for (const f of flakes) {
+      f.a += 0.012;
+      f.y += f.s;
+      f.x += Math.sin(f.a) * 0.4;
+      if (f.y > h + 8) { f.y = -8; f.x = Math.random() * w; }
+      if (f.heart) {
+        ctx.fillStyle = 'rgba(255,140,175,.8)';
+        ctx.font = (f.r * 6 + 4) + 'px serif';
+        ctx.fillText('♥', f.x, f.y);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+</script>
+</body>
+</html>
